@@ -14,23 +14,24 @@
 //     const token = decodedToken?.accessToken;
 //     return token;
 // }
-import { cookies } from "next/headers";
 import { decode } from "next-auth/jwt";
+import { cookies } from "next/headers";
 
 export async function getMyToken() {
-  const cookieStore = await cookies();
+  const cookie = await cookies();
 
+  // على Vercel (https) الاسم بيبقى __Secure-..، ومحلياً (http) من غير __Secure-
+  const myToken =
+    cookie.get("__Secure-next-auth.session-token")?.value ||
+    cookie.get("next-auth.session-token")?.value;
 
-  const rawToken =
-    cookieStore.get("__Secure-next-auth.session-token")?.value ||
-    cookieStore.get("next-auth.session-token")?.value;
+  if (!myToken) return null;
 
-  if (!rawToken) return null;
-
-  const decoded = await decode({
-    token: rawToken,
+  const decodedToken = await decode({
+    token: myToken,
     secret: process.env.NEXTAUTH_SECRET!,
   });
 
-  return decoded?.token ?? null;
+  const token = decodedToken?.accessToken;
+  return token ?? null;
 }
