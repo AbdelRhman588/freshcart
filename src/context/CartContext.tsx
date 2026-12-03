@@ -1,38 +1,48 @@
+// 
 "use client"
-import { createContext, ReactNode, useEffect, useState } from "react";
-import { getLoggedUserCard } from '@/actions/cart.actions';
-import { CartProduct } from "@/types/cart.type";
+import { createContext, useEffect, useState } from "react";
+import { getLoggedUserCard } from "@/actions/cart.actions";
 
-export const CartContext = createContext({numberOfCartItems: 0, setNumberOfCartItems(num: number){}});
+type CartContextType = {
+  numberOfCartItems: number;
+  setNumberOfCartItems: (n: number) => void;
+};
 
+export const CartContext = createContext<CartContextType>({
+  numberOfCartItems: 0,
+  setNumberOfCartItems: () => {},
+});
 
-export default function CartContextProvider({children} : {children:ReactNode}) {
-    const [numberOfCartItems, setNumberOfCartItems] = useState(0);
+export default function CartContextProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const [numberOfCartItems, setNumberOfCartItems] = useState(0);
 
-    async function getUserCart() {
+  async function getUserCart() {
+    try {
+      const res = await getLoggedUserCard();
 
-        try {
-            const res = await getLoggedUserCard();
-
-            let sum = 0;
-            res.data.products.forEach((product : CartProduct) => {
-                sum += product.count;
-            });
-
-            setNumberOfCartItems(sum);
-        } catch (error : unknown) {
-          if (error instanceof Error) {
-            console.error("Error fetching user cart:", error.message);
-          }
-        }
+      if (res?.status === "success" && res?.data?.products) {
+        let sum = 0;
+        res.data.products.forEach((product: { count: number }) => {
+          sum += product.count;
+        });
+        setNumberOfCartItems(sum);
+      }
+    } catch (error) {
+      console.log(error);
     }
+  }
 
-    useEffect(() => {
-        getUserCart();
-    }, []);
+  useEffect(() => {
+    getUserCart();
+  }, []);
 
-    return <CartContext.Provider value={{ numberOfCartItems, setNumberOfCartItems }}>
-        {children}
-    </CartContext.Provider>;
-    }
-
+  return (
+    <CartContext.Provider value={{ numberOfCartItems, setNumberOfCartItems }}>
+      {children}
+    </CartContext.Provider>
+  );
+}
